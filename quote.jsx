@@ -9,7 +9,7 @@ function FormField({ label, type = 'text', value, onChange, options, placeholder
     boxShadow: focus ? '0 0 0 3px rgba(204,0,0,0.18)' : 'none',
     borderRadius: 'var(--radius-sm)', padding: '12px 14px', color: 'var(--fg)',
     fontFamily: 'var(--font-body)', fontSize: 15, outline: 'none',
-    transition: 'all var(--dur-base) var(--ease-out)',
+    transition: 'border-color var(--dur-base) var(--ease-out), box-shadow var(--dur-base) var(--ease-out)',
   };
   return (
     <label style={{ display: 'block', gridColumn: full ? '1 / -1' : 'auto' }}>
@@ -144,7 +144,7 @@ function Footer({ accent, onQuote }) {
           <div>
             <RPDLogo height={76} />
             <p style={{ fontFamily: 'var(--font-body)', fontSize: 15, lineHeight: 1.6, color: 'var(--fg-muted)', margin: '22px 0 0', maxWidth: 280 }}>
-              Heavy equipment distribution and sales for the Caribbean construction sector. Kingston, Jamaica.
+              Heavy equipment distribution and sales for the Jamaican construction sector. Kingston, Jamaica.
             </p>
           </div>
           {cols.map(c => (

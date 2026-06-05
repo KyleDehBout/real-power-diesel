@@ -17,7 +17,7 @@ function Hero({ direction = 'split', accent = 'var(--rpd-red)', onQuote, onExplo
   const bgRef = React.useRef(null);
   useParallax(bgRef, 0.06);
 
-  const SUB = 'XCMG XE215C and a fleet of excavators, backhoes, rollers and loaders — selected for sustained work under the demands of Caribbean construction.';
+  const SUB = 'XCMG XE215C and a fleet of excavators, backhoes, rollers and loaders — selected for sustained work under the demands of Jamaican construction.';
 
   const ctas = (
     <div style={{ display: 'flex', gap: 16, flexWrap: 'wrap' }}>

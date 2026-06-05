@@ -6,7 +6,7 @@ const RPD_MACHINES = [
   {
     id: 'xe215c', model: 'XCMG XE215C', cat: 'Crawler Excavator', tag: 'In Stock', glyph: 'truck',
     img: 'assets/hero-excavator.png',
-    blurb: '21.5-ton crawler excavator powered by a turbocharged Isuzu 6-cylinder diesel. 149 kN bucket breakout and 6.66 m dig depth — built for sustained Caribbean site work.',
+    blurb: '21.5-ton crawler excavator powered by a turbocharged Isuzu 6-cylinder diesel. 149 kN bucket breakout and 6.66 m dig depth — built for sustained Jamaican site work.',
     specs: [
       { k: 'Operating Weight', v: '21,500 kg', n: 86 },
       { k: 'Engine Power', v: '128.5 kW', n: 74 },
@@ -18,38 +18,6 @@ const RPD_MACHINES = [
       { x: 80, y: 56, t: 'Operator Cab', d: 'Sealed cab with pilot controls, full visibility and a 13.2 rpm swing.' },
       { x: 66, y: 84, t: 'Undercarriage', d: 'Crawler tracks rated to 198 kN max tractive force; 5.5 / 3.3 km/h travel.' },
       { x: 13, y: 54, t: 'Bucket', d: '1.0 m³ general-purpose bucket. 9.93 m max reach, 6.8 m dump height.' },
-    ],
-  },
-  {
-    id: 'komatsu', model: 'Komatsu PC210', cat: 'Excavator', tag: 'In Stock', glyph: 'truck',
-    blurb: '21-ton class excavator tuned for fuel efficiency and high breakout force on long-running site work.',
-    specs: [
-      { k: 'Operating Weight', v: '22,000 kg', n: 90 },
-      { k: 'Net Power', v: '158 hp', n: 90 },
-      { k: 'Max Dig Depth', v: '6.62 m', n: 78 },
-      { k: 'Bucket Capacity', v: '0.93 m³', n: 50 },
-    ],
-    hotspots: [
-      { x: 32, y: 28, t: 'Arm', d: 'High-tensile arm geometry for maximum reach and breakout.' },
-      { x: 60, y: 42, t: 'Cab', d: 'Wide-view cab with rollover protection structure.' },
-      { x: 48, y: 73, t: 'Tracks', d: 'Heavy-duty undercarriage with sealed lubricated track.' },
-      { x: 18, y: 58, t: 'Bucket', d: 'Severe-duty bucket option for rock and demolition.' },
-    ],
-  },
-  {
-    id: 'jcb', model: 'JCB 3CX', cat: 'Backhoe Loader', tag: 'New Arrival', glyph: 'truck',
-    blurb: 'The site all-rounder. Front loader and rear backhoe in one 4WD machine — dig, load, lift and backfill.',
-    specs: [
-      { k: 'Operating Weight', v: '8,070 kg', n: 40 },
-      { k: 'Net Power', v: '74 hp', n: 44 },
-      { k: 'Max Dig Depth', v: '5.46 m', n: 64 },
-      { k: 'Loader Capacity', v: '1.0 m³', n: 54 },
-    ],
-    hotspots: [
-      { x: 22, y: 44, t: 'Loader Arm', d: 'Front loader with parallel-lift for level load carrying.' },
-      { x: 54, y: 36, t: 'Cab', d: '360° visibility cab, single-lever powershift controls.' },
-      { x: 78, y: 50, t: 'Backhoe', d: 'Extending dipper backhoe for deeper, further trenching.' },
-      { x: 48, y: 76, t: '4WD Drive', d: 'Four-wheel drive and steer for traction on rough ground.' },
     ],
   },
 ];
@@ -72,7 +40,7 @@ function SpecBar({ k, v, n, delay, accent }) {
         <span style={{ fontFamily: 'var(--font-display)', fontWeight: 600, fontSize: 19, color: 'var(--fg)' }}>{v}</span>
       </div>
       <div style={{ height: 3, background: 'rgba(245,244,240,0.1)', position: 'relative', overflow: 'hidden' }}>
-        <div style={{ position: 'absolute', inset: 0, width: w + '%', background: accent, transition: 'width 1s var(--ease-out)' }} />
+        <div style={{ position: 'absolute', inset: 0, background: accent, transform: `scaleX(${w / 100})`, transformOrigin: 'left', transition: 'transform 1s var(--ease-out)' }} />
       </div>
     </div>
   );
@@ -106,7 +74,7 @@ function Featured({ accent = 'var(--rpd-red)', onQuote }) {
                   fontSize: 13, padding: '10px 16px', cursor: 'pointer', borderRadius: 'var(--radius-sm)',
                   border: `1px solid ${on ? accent : 'var(--border-strong)'}`,
                   background: on ? accent : 'transparent', color: on ? '#fff' : 'var(--fg-muted)',
-                  transition: 'all var(--dur-base) var(--ease-out)',
+                  transition: 'background var(--dur-base) var(--ease-out), border-color var(--dur-base) var(--ease-out), color var(--dur-base) var(--ease-out)',
                 }}>{mm.model}</button>
               );
             })}

@@ -37,24 +37,56 @@ function Eyebrow({ children, color = 'var(--rpd-red)', style }) {
   );
 }
 
-// ---- Magnetic button: pulls toward cursor, red glow, arrow slide ----
+// ---- Magnetic button: lerp-spring pull, press scale, reduced-motion safe ----
 function MagneticButton({ children, variant = 'primary', size = 'lg', onClick, icon = 'arrow-right', accent, style }) {
   const ref = React.useRef(null);
   const [hover, setHover] = React.useState(false);
   const ACC = accent || 'var(--rpd-red)';
+  const prefersReduced = React.useRef(
+    typeof window !== 'undefined' && window.matchMedia('(prefers-reduced-motion: reduce)').matches
+  );
+  const lerp = React.useRef({ x: 0, y: 0, tx: 0, ty: 0, raf: null });
+  const pressedRef = React.useRef(false);
+  const tickRef = React.useRef(null);
+
+  tickRef.current = () => {
+    const p = lerp.current;
+    p.x += (p.tx - p.x) * 0.15;
+    p.y += (p.ty - p.y) * 0.15;
+    const el = ref.current;
+    if (!el) { p.raf = null; return; }
+    const sc = pressedRef.current ? ' scale(0.97)' : '';
+    el.style.transform = `translate(${p.x}px, ${p.y}px)${sc}`;
+    const inner = el.querySelector('.mb-inner');
+    if (inner) inner.style.transform = `translate(${p.x * 0.35}px, ${p.y * 0.35}px)`;
+    if (Math.abs(p.tx - p.x) > 0.05 || Math.abs(p.ty - p.y) > 0.05) {
+      p.raf = requestAnimationFrame(() => tickRef.current());
+    } else {
+      p.x = p.tx; p.y = p.ty;
+      el.style.transform = `translate(${p.x}px, ${p.y}px)${sc}`;
+      p.raf = null;
+    }
+  };
+
+  const startLerp = () => {
+    if (!lerp.current.raf) lerp.current.raf = requestAnimationFrame(() => tickRef.current());
+  };
+
+  React.useEffect(() => () => { if (lerp.current.raf) cancelAnimationFrame(lerp.current.raf); }, []);
 
   const onMove = (e) => {
+    if (prefersReduced.current) return;
     const el = ref.current; if (!el) return;
     const r = el.getBoundingClientRect();
-    const x = (e.clientX - r.left - r.width / 2) * 0.28;
-    const y = (e.clientY - r.top - r.height / 2) * 0.4;
-    el.style.transform = `translate(${x}px, ${y}px)`;
-    el.querySelector('.mb-inner').style.transform = `translate(${x * 0.35}px, ${y * 0.35}px)`;
+    lerp.current.tx = (e.clientX - r.left - r.width / 2) * 0.28;
+    lerp.current.ty = (e.clientY - r.top - r.height / 2) * 0.4;
+    startLerp();
   };
+
   const reset = () => {
-    const el = ref.current; if (!el) return;
-    el.style.transform = 'translate(0,0)';
-    el.querySelector('.mb-inner').style.transform = 'translate(0,0)';
+    lerp.current.tx = 0; lerp.current.ty = 0;
+    pressedRef.current = false;
+    startLerp();
     setHover(false);
   };
 
@@ -67,11 +99,15 @@ function MagneticButton({ children, variant = 'primary', size = 'lg', onClick, i
   };
   return (
     <button ref={ref} onClick={onClick}
-      onMouseMove={onMove} onMouseEnter={() => setHover(true)} onMouseLeave={reset}
+      onMouseMove={onMove}
+      onMouseEnter={() => setHover(true)}
+      onMouseLeave={reset}
+      onMouseDown={() => { pressedRef.current = true; startLerp(); }}
+      onMouseUp={() => { pressedRef.current = false; startLerp(); }}
       style={{
         position: 'relative', border: 'none', cursor: 'pointer',
         padding: 0, background: 'transparent',
-        transition: 'transform 0.25s var(--ease-out), box-shadow 0.3s var(--ease-out)',
+        transition: 'box-shadow 0.3s var(--ease-out)',
         ...style,
       }}>
       <span className="mb-inner" style={{
@@ -79,7 +115,7 @@ function MagneticButton({ children, variant = 'primary', size = 'lg', onClick, i
         fontFamily: 'var(--font-condensed)', fontWeight: 600, textTransform: 'uppercase',
         letterSpacing: '0.12em', fontSize: fs, padding: pad,
         borderRadius: 'var(--radius-sm)', whiteSpace: 'nowrap',
-        transition: 'transform 0.25s var(--ease-out), background 0.25s, border-color 0.25s',
+        transition: 'transform 0.25s var(--ease-out), background 0.25s var(--ease-out), border-color 0.25s var(--ease-out)',
         ...variants[variant],
         ...(hover && variant === 'secondary' ? { borderColor: 'var(--fg)', background: 'rgba(245,244,240,0.05)' } : {}),
         ...(hover && variant === 'ghost' ? { color: '#fff' } : {}),

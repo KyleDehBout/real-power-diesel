@@ -1,94 +1,52 @@
 // ============================================================
-// REVEAL INTRO — ported from the `reveal-text` component to the
-// site's React+Babel stack (no framer-motion / Tailwind).
-//   • letters spring/scale in, staggered
-//   • hover reveals a machined-steel fill clipped to each glyph
-//   • a one-shot red sweep crosses the title after entrance
-//   • scrolling dollies/zooms INTO the "O" of POWER, crossfading
-//     through to the live site behind it
+// REVEAL INTRO — blueprint print reveal
+//
+// Phase 1 (0 – 1.2s)   plotter head sweeps L→R, prints logo in cyan
+// Phase 2 (1.2 – 1.8s) ink develops: cyan filter blooms to real colour
+// Phase 3 (1.8 – ∞)    hold: tagline wipes in, scroll cue ready
+// Phase 4 (scroll)      zoom-into-logo exit, site rises behind
 // ============================================================
 
-// Machined-steel fill texture (clipped to the glyph on hover) — solid,
-// industrial, on-brand. No external photography needed.
-const STEEL_FILL =
-  'radial-gradient(120% 130% at 18% 0%, rgba(204,0,0,0.55), transparent 52%),' +
-  'repeating-linear-gradient(102deg, #2d3845 0 3px, #1c2734 3px 6px),' +
-  'linear-gradient(158deg, #3a4756 0%, #1b2a3b 48%, #0c141d 100%)';
-
-function IntroLetter({ ch, index, accent, onEnter, onLeave }) {
-  // a space keeps word rhythm without a hoverable glyph
-  if (ch === ' ') return <span style={{ display: 'inline-block', width: '0.34em' }} />;
-  return (
-    <span
-      className="intro-letter"
-      style={{ animationDelay: (index * 0.06) + 's' }}
-      onMouseEnter={onEnter}
-      onMouseLeave={onLeave}
-    >
-      <span className="il-base">{ch}</span>
-      <span className="il-steel" style={{ backgroundImage: STEEL_FILL }}>{ch}</span>
-    </span>
-  );
-}
-
-// words: array of { text, focus? }  — focus marks the letter we zoom into
 function RevealIntro({ accent = 'var(--rpd-red)', siteRef, onDone }) {
-  const overlayRef = React.useRef(null);
-  const groupRef = React.useRef(null);
-  const targetRef = React.useRef(null);   // the focal "O" glyph
-  const cueRef = React.useRef(null);
-  const tagRef = React.useRef(null);
-  const progress = React.useRef(0);
-  const finished = React.useRef(false);
+  const overlayRef  = React.useRef(null);
+  const groupRef    = React.useRef(null);   // zoom target on scroll exit
+  const revealedRef = React.useRef(null);   // clipped logo layer (cyan → real)
+  const plotterRef  = React.useRef(null);   // plotter head glow
+  const flashRef    = React.useRef(null);   // ink wash burst
+  const tagRef      = React.useRef(null);   // tagline
+  const cueRef      = React.useRef(null);   // scroll cue
+
+  const progress   = React.useRef(0);
+  const finished   = React.useRef(false);
   const rafPending = React.useRef(false);
-
-  const WORDS = [
-    { text: 'REAL' },
-    { text: 'POWER', focus: 1 },  // the O
-    { text: 'DIESEL' },
-  ];
-
-  // responsive type size per line
-  const SIZE = 'clamp(58px, 13.5vw, 188px)';
 
   const reduced = typeof window !== 'undefined' &&
     window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
 
-  // ---- map scroll progress (0..1) to the zoom/crossfade ----
+  // ── scroll-exit: zoom group into logo centre, crossfade to site ──
   const apply = () => {
     rafPending.current = false;
-    const p = progress.current;
-    const group = groupRef.current;
+    const p       = progress.current;
+    const group   = groupRef.current;
     const overlay = overlayRef.current;
-    const site = siteRef && siteRef.current;
-    const target = targetRef.current;
+    const site    = siteRef && siteRef.current;
     if (!group || !overlay) return;
 
-    // transform-origin sits on the focal letter so we dive through it
-    if (target) {
-      const gr = group.getBoundingClientRect();
-      const tr = target.getBoundingClientRect();
-      const ox = ((tr.left + tr.width / 2) - gr.left) / gr.width * 100;
-      const oy = ((tr.top + tr.height / 2) - gr.top) / gr.height * 100;
-      group.style.transformOrigin = ox + '% ' + oy + '%';
-    }
+    group.style.transformOrigin = '50% 42%';
+    const ez = Math.pow(p, 2.35);
+    group.style.transform = 'scale(' + (1 + ez * 28) + ')';
+    group.style.opacity   = String(p < 0.46 ? 1 : Math.max(0, 1 - (p - 0.46) / 0.44));
 
-    const ez = Math.pow(p, 2.35);                 // accelerate into the letter
-    group.style.transform = 'scale(' + (1 + ez * 30) + ')';
-    group.style.opacity = String(p < 0.46 ? 1 : Math.max(0, 1 - (p - 0.46) / 0.44));
-
-    // overlay backdrop dissolves in the back half
     const bg = p < 0.55 ? 1 : Math.max(0, 1 - (p - 0.55) / 0.45);
     overlay.style.backgroundColor = 'rgba(13,13,13,' + bg + ')';
 
     if (cueRef.current) cueRef.current.style.opacity = p > 0.015 ? '0' : '';
-    if (tagRef.current) tagRef.current.style.opacity = p > 0.015 ? '0' : '';
+    if (tagRef.current) tagRef.current.style.opacity  = p > 0.015 ? '0' : '';
 
-    // site behind: ease from a slight zoom-in to rest, fading up
     if (site) {
       const s = 1.16 - 0.16 * Math.min(1, p / 0.96);
       site.style.transform = 'scale(' + s + ')';
-      site.style.opacity = String(Math.min(1, Math.max(0, (p - 0.3) / 0.55)));
+      site.style.opacity   = String(Math.min(1, Math.max(0, (p - 0.3) / 0.55)));
     }
 
     if (p >= 1) finish();
@@ -115,16 +73,32 @@ function RevealIntro({ accent = 'var(--rpd-red)', siteRef, onDone }) {
   };
 
   React.useEffect(() => {
-    // reduced motion → skip straight to the site
     if (reduced) { finish(); return; }
 
     document.body.style.overflow = 'hidden';
     window.scrollTo(0, 0);
 
+    // Phase 1 — plotter sweep starts immediately on mount
+    if (plotterRef.current)  plotterRef.current.classList.add('scanning');
+    if (revealedRef.current) revealedRef.current.classList.add('scanning');
+
+    // Phase 2 — ink develops at 1.2s (plotter sweep complete)
+    const t1 = setTimeout(() => {
+      if (revealedRef.current) revealedRef.current.classList.add('inked');
+      if (flashRef.current)    flashRef.current.classList.add('flashing');
+      if (overlayRef.current)  overlayRef.current.classList.add('bp-inked');
+    }, 1200);
+
+    // Phase 3 — tagline + cue at 1.75s
+    const t2 = setTimeout(() => {
+      if (tagRef.current)  tagRef.current.classList.add('is-ready');
+      if (cueRef.current)  cueRef.current.classList.add('is-ready');
+    }, 1750);
+
     const onWheel = (e) => { e.preventDefault(); bump(e.deltaY * 0.00085); };
     let touchY = null;
     const onTouchStart = (e) => { touchY = e.touches[0].clientY; };
-    const onTouchMove = (e) => {
+    const onTouchMove  = (e) => {
       e.preventDefault();
       const y = e.touches[0].clientY;
       if (touchY != null) bump((touchY - y) * 0.0021);
@@ -134,59 +108,64 @@ function RevealIntro({ accent = 'var(--rpd-red)', siteRef, onDone }) {
       if (['ArrowDown', 'PageDown', ' ', 'Enter'].includes(e.key)) { e.preventDefault(); bump(0.14); }
       else if (e.key === 'Escape') { progress.current = 1; schedule(); }
     };
-    window.addEventListener('wheel', onWheel, { passive: false });
-    window.addEventListener('touchstart', onTouchStart, { passive: true });
-    window.addEventListener('touchmove', onTouchMove, { passive: false });
-    window.addEventListener('keydown', onKey);
 
-    // entrance: reveal cue + wipe the baseline rule once letters have landed
-    const total = (WORDS.reduce((n, w) => n + w.text.length, 0)) * 0.06 + 0.66;
-    const readyT = setTimeout(() => {
-      if (cueRef.current) cueRef.current.classList.add('is-ready');
-      if (tagRef.current) tagRef.current.classList.add('is-ready');
-    }, total * 1000);
-    const sweepT = setTimeout(() => {
-      if (groupRef.current) groupRef.current.classList.add('intro-sweeping');
-    }, (total - 0.12) * 1000);
+    window.addEventListener('wheel',      onWheel,      { passive: false });
+    window.addEventListener('touchstart', onTouchStart, { passive: true  });
+    window.addEventListener('touchmove',  onTouchMove,  { passive: false });
+    window.addEventListener('keydown',    onKey);
 
     return () => {
-      window.removeEventListener('wheel', onWheel);
+      window.removeEventListener('wheel',      onWheel);
       window.removeEventListener('touchstart', onTouchStart);
-      window.removeEventListener('touchmove', onTouchMove);
-      window.removeEventListener('keydown', onKey);
-      clearTimeout(readyT); clearTimeout(sweepT);
+      window.removeEventListener('touchmove',  onTouchMove);
+      window.removeEventListener('keydown',    onKey);
+      clearTimeout(t1);
+      clearTimeout(t2);
       document.body.style.overflow = '';
     };
   }, []);
 
-  // global letter index so the stagger flows across all words
-  let li = -1;
+  const logo = rpdAsset('rpdLogo', 'assets/rpd-logo-dark.png');
 
   return (
     <div ref={overlayRef} className="intro-overlay" onClick={() => bump(0.16)}>
-      <div ref={tagRef} className="intro-tag">Power Without Compromise</div>
 
-      <div ref={groupRef} className="intro-group" style={{ fontSize: SIZE }}>
-        {WORDS.map((w, wi) => (
-          <div className="intro-line" key={wi}>
-            {w.text.split('').map((ch, ci) => {
-              li += 1;
-              const isFocus = w.focus === ci;
-              return (
-                <span key={ci} ref={isFocus ? targetRef : null} style={{ display: 'inline-block' }}>
-                  <IntroLetter ch={ch} index={li} accent={accent} />
-                </span>
-              );
-            })}
-          </div>
-        ))}
-        <div className="intro-rule" />
+      {/* Blueprint registration marks */}
+      <div className="bp-corner bp-corner--tl" />
+      <div className="bp-corner bp-corner--tr" />
+      <div className="bp-corner bp-corner--bl" />
+      <div className="bp-corner bp-corner--br" />
+      <span className="bp-label bp-label--tl">Ref: RPD-2126</span>
+      <span className="bp-label bp-label--br">Scale 1:1</span>
+
+      <div ref={groupRef} className="logo-intro-group">
+        <div className="logo-stage">
+
+          {/* Ghost — always visible, blueprint-tinted impression */}
+          <img className="logo-ghost" src={logo} alt="" draggable="false" />
+
+          {/* Revealed layer — clips L→R, starts cyan, transitions to real colour */}
+          <img ref={revealedRef} className="logo-revealed"
+            src={logo} alt="Real Power Diesel" draggable="false" />
+
+          {/* Ink wash on completion */}
+          <div ref={flashRef} className="ink-flash" />
+
+          {/* Plotter head — cyan vertical glow sweeps L→R */}
+          <div ref={plotterRef} className="plotter-head" />
+
+        </div>
+
+        {/* Tagline — fades in after ink settles */}
+        <p ref={tagRef} className="logo-tagline">Power Without Compromise</p>
       </div>
 
-      <button ref={cueRef} className="intro-cue" onClick={(e) => { e.stopPropagation(); bump(0.16); }}>
+      <button ref={cueRef} className="intro-cue"
+        onClick={(e) => { e.stopPropagation(); bump(0.16); }}>
         Scroll to Enter
         <span className="cue-chev"><Icon name="chevron-down" size={18} color={accent} /></span>
       </button>
+
     </div>
   );
 }
